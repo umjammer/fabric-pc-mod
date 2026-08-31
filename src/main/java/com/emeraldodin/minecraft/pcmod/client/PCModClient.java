@@ -1,9 +1,5 @@
 package com.emeraldodin.minecraft.pcmod.client;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
 import com.emeraldodin.minecraft.pcmod.client.entities.render.FlatScreenRender;
 import com.emeraldodin.minecraft.pcmod.client.entities.render.ItemPreviewRender;
 import com.emeraldodin.minecraft.pcmod.client.gui.FocusPCScreen;
@@ -11,9 +7,10 @@ import com.emeraldodin.minecraft.pcmod.entities.ItemPreviewEntity;
 import com.emeraldodin.minecraft.pcmod.entities.EntityList;
 import com.emeraldodin.minecraft.pcmod.main.PCMod;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import org.apache.commons.lang3.SystemUtils;
 import org.lwjgl.glfw.GLFW;
 
@@ -21,7 +18,8 @@ import static com.emeraldodin.minecraft.pcmod.main.PCMod.logger;
 
 public class PCModClient implements ClientModInitializer {
     public static ItemPreviewEntity thePreviewEntity;
-    public static Map<UUID, Identifier> vmScreenTextures;
+    /** Texture of this client's VNC screen, or null until the first frame has been uploaded. */
+    public static Identifier screenTexture;
 
     @SuppressWarnings("SpellCheckingInspection")
     public static int glfwUnfocusKey1;
@@ -62,7 +60,7 @@ public class PCModClient implements ClientModInitializer {
     }
 
     public static void openPCFocusGUI() {
-        MinecraftClient.getInstance().setScreen(new FocusPCScreen());
+        Minecraft.getInstance().gui.setScreen(new FocusPCScreen());
     }
 
     public static String getKeyName(int key) {
@@ -107,7 +105,6 @@ public class PCModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         isOnClient = true;
-        vmScreenTextures = new HashMap<>();
 
         EntityRendererRegistry.register(EntityList.FLATSCREEN, FlatScreenRender::new);
 
@@ -118,5 +115,6 @@ public class PCModClient implements ClientModInitializer {
         vnc = new VNCReceiver(PCMod.host, PCMod.port);
         vnc.connect();
         logger.info("vnc connected: " + vnc.client.isRunning());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> vnc.disconnect());
     }
 }

@@ -2,75 +2,78 @@ package com.emeraldodin.minecraft.pcmod.entities;
 
 import com.emeraldodin.minecraft.pcmod.client.PCModClient;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.Packet;
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class ItemPreviewEntity extends Entity {
-    private static final TrackedData<ItemStack> PREVIEWED_STACK =
-            DataTracker.registerData(ItemPreviewEntity.class, TrackedDataHandlerRegistry.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> PREVIEWED_STACK =
+            SynchedEntityData.defineId(ItemPreviewEntity.class, EntityDataSerializers.ITEM_STACK);
 
-    public ItemPreviewEntity(EntityType<?> type, World world) {
-        super(type, world);
+    public ItemPreviewEntity(EntityType<? extends ItemPreviewEntity> type, Level level) {
+        super(type, level);
     }
 
-    public ItemPreviewEntity(World world, double x, double y, double z, ItemStack stack) {
-        this(EntityList.ITEM_PREVIEW, world);
-        this.setPosition(x, y, z);
-        this.getDataTracker().set(PREVIEWED_STACK, stack);
+    public ItemPreviewEntity(Level level, double x, double y, double z, ItemStack stack) {
+        this(EntityList.ITEM_PREVIEW, level);
+        this.setPos(x, y, z);
+        this.getEntityData().set(PREVIEWED_STACK, stack);
     }
 
-    public ItemPreviewEntity(World world, double x, double y, double z) {
-        this(EntityList.ITEM_PREVIEW, world);
-        this.setPosition(x, y, z);
+    public ItemPreviewEntity(Level level, double x, double y, double z) {
+        this(EntityList.ITEM_PREVIEW, level);
+        this.setPos(x, y, z);
     }
 
     @Override
     public void tick() {
-        if (this.world.isClient) {
+        if (this.level().isClientSide()) {
             if (this != PCModClient.thePreviewEntity) {
-                this.kill();
+                this.discard();
             }
         } else {
-            this.kill();
+            this.discard();
         }
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
     }
 
     public void setItem(ItemStack is) {
-        this.getDataTracker().set(PREVIEWED_STACK, is);
+        this.getEntityData().set(PREVIEWED_STACK, is);
     }
 
     public ItemStack getPreviewedItemStack() {
-        return this.getDataTracker().get(PREVIEWED_STACK);
+        return this.getEntityData().get(PREVIEWED_STACK);
     }
 
     @Override
-    protected void initDataTracker() {
-        this.getDataTracker().startTracking(PREVIEWED_STACK, new ItemStack(Items.REDSTONE_BLOCK));
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(PREVIEWED_STACK, new ItemStack(Items.REDSTONE_BLOCK));
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound tag) {
-        if (tag.contains("Item")) {
-            this.getDataTracker().set(PREVIEWED_STACK, ItemStack.fromNbt(tag.getCompound("Item")));
+    protected void readAdditionalSaveData(ValueInput input) {
+        input.read("Item", ItemStack.CODEC)
+                .ifPresent(stack -> this.getEntityData().set(PREVIEWED_STACK, stack));
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        ItemStack stack = this.getEntityData().get(PREVIEWED_STACK);
+        if (!stack.isEmpty()) {
+            output.store("Item", ItemStack.CODEC, stack);
         }
-    }
-
-    @Override
-    protected void writeCustomDataToNbt(NbtCompound tag) {
-        tag.put("Item", this.getDataTracker().get(PREVIEWED_STACK).writeNbt(new NbtCompound()));
-    }
-
-    @Override
-    public Packet<?> createSpawnPacket() {
-        return new EntitySpawnS2CPacket(this);
     }
 }

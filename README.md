@@ -1,5 +1,5 @@
 [![Fabric](https://img.shields.io/badge/Mod_Loader-Fabric-blue)](https://fabricmc.net/)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.18.2-green)](https://www.minecraft.net/)
+[![Minecraft](https://img.shields.io/badge/Minecraft-26.2-green)](https://www.minecraft.net/)
 
 # Remote PC Mod. Run Any OS inside Minecraft!
 
@@ -9,11 +9,13 @@
 
 This mod allows you to run any machine using VNC.
 
-## How to run
+## Usage
+
+### How to run
 
 Currently, in it's alpha status this is the only way to run it right now:
 
- - Prepare `MINECRAFT_DIR/config/pcmod/confog.properties`
+ - Prepare `MINECRAFT_DIR/config/pcmod/config.properties`
 ```properties
 host=vncserver
 port=5900
@@ -25,13 +27,13 @@ password=password
  - mac un-focus: L ctrl + L alt + delete (fn + delete)
  - re-itemize: sneak + Left click
 
-## Special thanks
-
-Huge shoutout to the devs at [MCVmComputers](https://github.com/Delta2Force/MCVmComputers) for making their mod. My mod reused a lot of their code to make this work.
-
 ## References
 
  * https://support.apple.com/guide/remote-desktop/virtual-network-computing-access-and-control-apde0dd523e/mac
+
+### Special thanks
+
+Huge shoutout to the devs at [MCVmComputers](https://github.com/Delta2Force/MCVmComputers) for making their mod. My mod reused a lot of their code to make this work.
 
 ## TODO
 

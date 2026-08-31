@@ -1,24 +1,28 @@
 package com.emeraldodin.minecraft.pcmod.item;
 
-import com.emeraldodin.minecraft.pcmod.entities.FlatScreenEntity;
-
 import com.emeraldodin.minecraft.pcmod.main.PCMod;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.registry.Registry;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 
 
 public class ItemList {
-    public static final FlatScreenItem ITEM_FLATSCREEN = new FlatScreenItem(new Item.Settings().group(ItemGroup.TOOLS), FlatScreenEntity.class, SoundEvents.BLOCK_METAL_PLACE);
+    public static final ResourceKey<Item> FLATSCREEN_KEY = ResourceKey.create(Registries.ITEM,
+            Identifier.fromNamespaceAndPath(PCMod.MODID, "flatscreen"));
+
+    public static final FlatScreenItem ITEM_FLATSCREEN =
+            new FlatScreenItem(new Item.Properties().setId(FLATSCREEN_KEY), SoundEvents.METAL_PLACE);
 
     public static void init() {
-        registerItem("flatscreen", ITEM_FLATSCREEN);
-    }
+        Registry.register(BuiltInRegistries.ITEM, FLATSCREEN_KEY, ITEM_FLATSCREEN);
 
-    private static Item registerItem(String id, Item it) {
-        Registry.register(Registry.ITEM, new Identifier(PCMod.MODID, id), it);
-        return it;
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
+                .register(output -> output.accept(ITEM_FLATSCREEN));
     }
 }

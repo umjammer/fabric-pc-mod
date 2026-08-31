@@ -1,24 +1,25 @@
 package com.emeraldodin.minecraft.pcmod.main.mixin;
 
 import com.emeraldodin.minecraft.pcmod.client.PCModClient;
-import com.emeraldodin.minecraft.pcmod.client.VNCReceiver;
 import com.emeraldodin.minecraft.pcmod.client.gui.FocusPCScreen;
 import com.shinyhut.vernacular.utils.KeySyms;
 
-import net.minecraft.client.Keyboard;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.KeyboardHandler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 
+import org.apache.commons.lang3.SystemUtils;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.awt.event.KeyEvent;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-@Mixin(Keyboard.class)
+@Mixin(KeyboardHandler.class)
 public class KeyboardMixin {
     private static final Map<Character, Integer> CONTROL_CHARACTERS = new ConcurrentHashMap<>();
     static {
@@ -74,14 +75,15 @@ public class KeyboardMixin {
 
     private boolean isCtrlPressed = false;
 
-    @Inject(at = @At("HEAD"), method = "onKey")
-    public void onKey(long window, int key, int scancode, int action, int j, CallbackInfo ci) {
-        MinecraftClient mcc = MinecraftClient.getInstance();
-        if (window == mcc.getWindow().getHandle()) {
-            if (mcc.currentScreen instanceof FocusPCScreen) {
-                if (action != 2) {
-                    boolean pressed = action == 1;
-                    if (MinecraftClient.IS_SYSTEM_MAC) {
+    @Inject(at = @At("HEAD"), method = "keyPress")
+    public void onKeyPress(long window, int action, KeyEvent keyEvent, CallbackInfo ci) {
+        Minecraft mcc = Minecraft.getInstance();
+        if (window == mcc.getWindow().handle()) {
+            if (mcc.gui.screen() instanceof FocusPCScreen) {
+                if (action != GLFW.GLFW_REPEAT) {
+                    boolean pressed = action == GLFW.GLFW_PRESS;
+                    int key = keyEvent.key();
+                    if (SystemUtils.IS_OS_MAC) {
                         if (key == GLFW.GLFW_KEY_LEFT_ALT || key == GLFW.GLFW_KEY_RIGHT_ALT) {
                             isCtrlPressed = pressed;
                         }
@@ -90,20 +92,19 @@ public class KeyboardMixin {
                             isCtrlPressed = pressed;
                         }
                     }
-                    keyCheckAndPress(key, GLFW.GLFW_KEY_BACKSPACE, KeyEvent.VK_BACK_SPACE, pressed);
+                    keyCheckAndPress(key, GLFW.GLFW_KEY_BACKSPACE, java.awt.event.KeyEvent.VK_BACK_SPACE, pressed);
                 }
             }
         }
     }
 
-    @Inject(at = @At("HEAD"), method = "onChar")
-    public void onChar(long window, int key, int i, CallbackInfo ci) {
-        MinecraftClient mcc = MinecraftClient.getInstance();
-        if (window == mcc.getWindow().getHandle()) {
-            if (mcc.currentScreen instanceof FocusPCScreen) {
+    @Inject(at = @At("HEAD"), method = "charTyped")
+    public void onCharTyped(long window, CharacterEvent characterEvent, CallbackInfo ci) {
+        Minecraft mcc = Minecraft.getInstance();
+        if (window == mcc.getWindow().handle()) {
+            if (mcc.gui.screen() instanceof FocusPCScreen) {
                 try {
-                    System.out.println("onChar: " + key);
-                    PCModClient.vnc.client.type(key);
+                    PCModClient.vnc.client.type(characterEvent.codepoint());
                 } catch (Exception e) {
                     e.printStackTrace();
                 }

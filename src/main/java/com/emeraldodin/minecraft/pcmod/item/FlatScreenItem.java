@@ -1,64 +1,42 @@
 package com.emeraldodin.minecraft.pcmod.item;
 
-import com.emeraldodin.minecraft.pcmod.client.PCModClient;
+import com.emeraldodin.minecraft.pcmod.entities.FlatScreenEntity;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
-import java.lang.reflect.Constructor;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class FlatScreenItem extends Item {
-    private Constructor<? extends Entity> constructor;
-    private SoundEvent placeSound;
+    private final SoundEvent placeSound;
 
-    public FlatScreenItem(Settings settings, Class<? extends Entity> entityPlaced, SoundEvent placeSound) {
-        super(settings);
+    public FlatScreenItem(Properties properties, SoundEvent placeSound) {
+        super(properties);
         this.placeSound = placeSound;
-        try {
-            constructor = entityPlaced.getConstructor(World.class, Double.class, Double.class, Double.class, Vec3d.class, String.class);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
-        if (!world.isClient && hand == Hand.MAIN_HAND) {
-            user.getStackInHand(hand).decrement(1);
-            HitResult hr = user.raycast(5, 0f, false);
-            Entity ek;
-            try {
-                ek = constructor.newInstance(world,
-                        hr.getPos().getX(),
-                        hr.getPos().getY(),
-                        hr.getPos().getZ(),
-                        new Vec3d(user.getPos().x,
-                                hr.getPos().getY(),
-                                user.getPos().z), user.getUuid().toString());
-                world.spawnEntity(ek);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
         }
 
-        if (world.isClient) {
-            world.playSound(PCModClient.thePreviewEntity.getX(),
-                    PCModClient.thePreviewEntity.getY(),
-                    PCModClient.thePreviewEntity.getZ(),
-                    placeSound,
-                    SoundCategory.BLOCKS, 1, 1, true);
+        HitResult hr = user.pick(5, 0f, false);
+        Vec3 hit = hr.getLocation();
+
+        if (!level.isClientSide()) {
+            user.getItemInHand(hand).shrink(1);
+            level.addFreshEntity(new FlatScreenEntity(level, hit.x, hit.y, hit.z,
+                    new Vec3(user.getX(), hit.y, user.getZ()), user.getUUID().toString()));
+        } else {
+            level.playSound(user, hit.x, hit.y, hit.z, placeSound, SoundSource.BLOCKS, 1, 1);
         }
 
-        return new TypedActionResult<>(ActionResult.SUCCESS, user.getStackInHand(hand));
+        return InteractionResult.SUCCESS;
     }
 }

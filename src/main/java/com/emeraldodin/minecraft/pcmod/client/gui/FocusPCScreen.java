@@ -7,12 +7,15 @@ import java.util.Timer;
 import java.util.TimerTask;
 
 import com.emeraldodin.minecraft.pcmod.client.PCModClient;
+import com.emeraldodin.minecraft.pcmod.client.VNCReceiver;
 import com.emeraldodin.minecraft.pcmod.client.utils.VNCControlRunnable;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.text.TranslatableText;
-import net.minecraft.util.Language;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.glfw.GLFW;
 
@@ -20,15 +23,16 @@ public class FocusPCScreen extends Screen {
 	private String keyString;
 	private List<Integer> keys;
 	private final Language lang = Language.getInstance();
-	private final MinecraftClient minecraft = MinecraftClient.getInstance();
+	private final Minecraft mc = Minecraft.getInstance();
 
 	public FocusPCScreen() {
-		super(new TranslatableText("Focus"));
+		super(Component.translatable("Focus"));
 	}
 
 	@Override
 	protected void init() {
 		PCModClient.releaseKeys = false;
+		VNCControlRunnable.onFocusGained();
 
 		keyString = "";
 
@@ -56,10 +60,8 @@ public class FocusPCScreen extends Screen {
 		Timer ServerAddress = new Timer();
 		class CheckAddress extends TimerTask {
 			public void run() {
-				long window = minecraft.getWindow().getHandle();
-				try {
-					String mcc = minecraft.getCurrentServerEntry().address;
-				} catch (NullPointerException address) {
+				long window = mc.getWindow().handle();
+				if (mc.getCurrentServer() == null) {
 					GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
 					ServerAddress.cancel();
 				}
@@ -69,8 +71,11 @@ public class FocusPCScreen extends Screen {
 	}
 
 	@Override
-	public void render(MatrixStack ms, int wmouseX, int wmouseY, float delta) {
-		long window = minecraft.getWindow().getHandle();
+	public void extractRenderState(GuiGraphicsExtractor extractor, int wmouseX, int wmouseY, float delta) {
+		// the backdrop goes down first, so the desktop and the hint land on top of it
+		super.extractRenderState(extractor, wmouseX, wmouseY, delta);
+
+		long window = mc.getWindow().handle();
 		DoubleBuffer mX = BufferUtils.createDoubleBuffer(1);
 		DoubleBuffer mY = BufferUtils.createDoubleBuffer(1);
 		GLFW.glfwGetCursorPos(window, mX, mY);
@@ -84,7 +89,9 @@ public class FocusPCScreen extends Screen {
 		PCModClient.middleMouseButton = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
 		PCModClient.rightMouseButton = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
 
-		this.textRenderer.draw(ms, lang.get("pcmod.focus.lose").replace("%s", keyString), 4, 4, -1);
+		drawRemoteScreen(extractor);
+
+		extractor.text(this.getFont(), lang.getOrDefault("pcmod.focus.lose").replace("%s", keyString), 4, 4, -1);
 		GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
 
 		boolean pressed = true;
@@ -96,15 +103,38 @@ public class FocusPCScreen extends Screen {
 		}
 
 		if (pressed) {
-			minecraft.setScreen(null);
+			mc.gui.setScreen(null);
+		}
+	}
+
+	/**
+	 * Shows the remote desktop close up, letterboxed to fit. The receiver squeezes every frame
+	 * into a square image, so drawing it back at the remote aspect ratio is what undoes that.
+	 */
+	private void drawRemoteScreen(GuiGraphicsExtractor extractor) {
+		Identifier texture = PCModClient.screenTexture;
+		VNCReceiver vnc = PCModClient.vnc;
+		if (texture == null || vnc == null || vnc.remoteWidth <= 0 || vnc.remoteHeight <= 0) {
+			return;
 		}
 
-		super.render(ms, wmouseX, wmouseY, delta);
+		int drawWidth = this.width;
+		int drawHeight = Math.round(drawWidth * (float) vnc.remoteHeight / vnc.remoteWidth);
+		if (drawHeight > this.height) {
+			drawHeight = this.height;
+			drawWidth = Math.round(drawHeight * (float) vnc.remoteWidth / vnc.remoteHeight);
+		}
+
+		int textureWidth = vnc.image.getWidth();
+		int textureHeight = vnc.image.getHeight();
+		extractor.blit(RenderPipelines.GUI_TEXTURED, texture,
+				(this.width - drawWidth) / 2, (this.height - drawHeight) / 2, 0.0F, 0.0F,
+				drawWidth, drawHeight, textureWidth, textureHeight, textureWidth, textureHeight);
 	}
 
 	@Override
 	public void tick() {
-		VNCControlRunnable.tick(minecraft);
+		VNCControlRunnable.tick(mc);
 	}
 
 	@Override
@@ -118,7 +148,7 @@ public class FocusPCScreen extends Screen {
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 }
