@@ -7,7 +7,9 @@ base {
 	archivesName = project.archives_base_name
 }
 
-version = project.mod_version
+// build metadata ("+26.2") keeps the Minecraft version visible without making this
+// a semver pre-release of mod_version, and reaches fabric.mod.json and the jar alike
+version = "${project.mod_version}+${project.minecraft_version}"
 group = project.maven_group
 
 repositories {
@@ -18,6 +20,9 @@ repositories {
 	// for more information about repositories.
 	mavenLocal()
 	mavenCentral()
+	maven {
+		url = uri("https://jitpack.io")
+	}
 }
 
 dependencies {
@@ -29,7 +34,7 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
 	// VNC client, built locally into ~/.m2 (see README).
-	implementation "com.shinyhut:vernacular:${project.vernacular_version}"
+	implementation "com.github.umjammer:vernacular-vnc:${project.vernacular_version}"
 }
 
 processResources {
@@ -58,6 +63,10 @@ java {
 jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName
+
+	// .github/workflows/publish.yml uploads build/libs/*-release.jar, so only the mod
+	// jar carries the marker - the sources jar must not match that glob
+	archiveVersion = "${project.version}-release"
 
 	from("LICENSE") {
 		rename { "${it}_$projectName"}
