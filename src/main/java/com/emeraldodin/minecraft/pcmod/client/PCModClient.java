@@ -3,14 +3,17 @@ package com.emeraldodin.minecraft.pcmod.client;
 import com.emeraldodin.minecraft.pcmod.client.entities.render.FlatScreenRender;
 import com.emeraldodin.minecraft.pcmod.client.entities.render.ItemPreviewRender;
 import com.emeraldodin.minecraft.pcmod.client.gui.FocusPCScreen;
+import com.emeraldodin.minecraft.pcmod.entities.FlatScreenEntity;
 import com.emeraldodin.minecraft.pcmod.entities.ItemPreviewEntity;
 import com.emeraldodin.minecraft.pcmod.entities.EntityList;
 import com.emeraldodin.minecraft.pcmod.main.PCMod;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
 import org.apache.commons.lang3.SystemUtils;
 import org.lwjgl.sdl.SDLKeyboard;
@@ -104,9 +107,12 @@ public class PCModClient implements ClientModInitializer {
     public void onInitializeClient() {
         isOnClient = true;
 
-        EntityRendererRegistry.register(EntityList.FLATSCREEN, FlatScreenRender::new);
+        // renderers are looked up under the id of their entity type
+        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, EntityList.FLATSCREEN_KEY.identifier(),
+                (EntityRendererProvider<FlatScreenEntity>) FlatScreenRender::new);
 
-        EntityRendererRegistry.register(EntityList.ITEM_PREVIEW, ItemPreviewRender::new);
+        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, EntityList.ITEM_PREVIEW_KEY.identifier(),
+                (EntityRendererProvider<ItemPreviewEntity>) ItemPreviewRender::new);
 
         // vnc
         logger.info("vnc start connecting");

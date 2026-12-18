@@ -5,7 +5,6 @@ import com.emeraldodin.minecraft.pcmod.client.VNCReceiver;
 
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
 
 import static com.emeraldodin.minecraft.pcmod.client.PCModClient.leftMouseButton;
 import static com.emeraldodin.minecraft.pcmod.client.PCModClient.middleMouseButton;
@@ -75,8 +74,8 @@ public class VNCControlRunnable {
 
             int lastX = (int) remoteX;
             int lastY = (int) remoteY;
-            remoteX = Mth.clamp(remoteX + deltaX * scaleX, 0, remoteWidth - 1);
-            remoteY = Mth.clamp(remoteY + deltaY * scaleY, 0, remoteHeight - 1);
+            remoteX = Math.clamp(remoteX + deltaX * scaleX, 0, remoteWidth - 1);
+            remoteY = Math.clamp(remoteY + deltaY * scaleY, 0, remoteHeight - 1);
             if ((int) remoteX != lastX || (int) remoteY != lastY) {
                 vnc.client.moveMouse((int) remoteX, (int) remoteY);
             }

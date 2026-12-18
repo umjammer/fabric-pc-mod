@@ -10,11 +10,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.emeraldodin.minecraft.pcmod.main.PCMod;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.shinyhut.vernacular.client.VernacularClient;
 import com.shinyhut.vernacular.client.VernacularConfig;
 import com.shinyhut.vernacular.client.rendering.ColorDepth;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 import static com.emeraldodin.minecraft.pcmod.main.PCMod.logger;
@@ -33,7 +35,7 @@ public class VNCReceiver {
     Raster raster;
 
     private NativeImage ni;
-    private DynamicTexture lastTexture;
+    private TextureResources lastTexture;
 
     /** Size of the remote desktop reported by the last frame, 0 until one has arrived. */
     public volatile int remoteWidth;
@@ -173,13 +175,14 @@ logger.info("image: " + width + ", " + height);
      */
     private void uploadFrame(Minecraft mcc) {
         if (lastTexture == null) {
-            lastTexture = new DynamicTexture(() -> "pc_screen", ni);
+            // creates the texture and uploads the first frame
+            lastTexture = TextureResources.from2dImage(() -> "pc_screen", ni);
             Identifier id = Identifier.fromNamespaceAndPath(PCMod.MODID, "pc_screen");
-            mcc.getTextureManager().register(id, lastTexture);
+            mcc.getTextureManager().registerProvider(id, new ExternalTextureProvider(lastTexture));
             PCModClient.screenTexture = id;
 logger.info("screen texture registered: " + id);
         } else {
-            lastTexture.upload();
+            ni.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), lastTexture.texture());
         }
     }
 

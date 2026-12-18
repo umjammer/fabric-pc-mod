@@ -10,8 +10,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -65,9 +65,9 @@ public class FocusPCScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor extractor, int wmouseX, int wmouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor extractor) {
 		// the backdrop goes down first, so the desktop and the hint land on top of it
-		super.extractRenderState(extractor, wmouseX, wmouseY, delta);
+		super.extractRenderState(extractor);
 
 		// the movement itself is collected by MouseMixin
 		int buttons = SDLMouse.SDL_GetMouseState(null, null);
@@ -112,7 +112,7 @@ public class FocusPCScreen extends Screen {
 
 		int textureWidth = vnc.image.getWidth();
 		int textureHeight = vnc.image.getHeight();
-		extractor.blit(RenderPipelines.GUI_TEXTURED, texture,
+		extractor.blit(GuiPipeline.TEXTURED, texture,
 				(this.width - drawWidth) / 2, (this.height - drawHeight) / 2, 0.0F, 0.0F,
 				drawWidth, drawHeight, textureWidth, textureHeight, textureWidth, textureHeight);
 	}

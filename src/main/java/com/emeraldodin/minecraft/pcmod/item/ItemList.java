@@ -17,7 +17,8 @@ public class ItemList {
             Identifier.fromNamespaceAndPath(PCMod.MODID, "flatscreen"));
 
     public static final FlatScreenItem ITEM_FLATSCREEN =
-            new FlatScreenItem(new Item.Properties().setId(FLATSCREEN_KEY), SoundEvents.METAL_PLACE);
+            new FlatScreenItem(new Item.Properties().setId(FLATSCREEN_KEY),
+                    SoundEvents.METAL.placeSound().orElseThrow().value());
 
     public static void init() {
         Registry.register(BuiltInRegistries.ITEM, FLATSCREEN_KEY, ITEM_FLATSCREEN);
