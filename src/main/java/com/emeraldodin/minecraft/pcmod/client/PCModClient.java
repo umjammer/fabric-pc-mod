@@ -6,13 +6,14 @@ import com.emeraldodin.minecraft.pcmod.client.gui.FocusPCScreen;
 import com.emeraldodin.minecraft.pcmod.entities.ItemPreviewEntity;
 import com.emeraldodin.minecraft.pcmod.entities.EntityList;
 import com.emeraldodin.minecraft.pcmod.main.PCMod;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import org.apache.commons.lang3.SystemUtils;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLKeyboard;
 
 import static com.emeraldodin.minecraft.pcmod.main.PCMod.logger;
 
@@ -21,14 +22,11 @@ public class PCModClient implements ClientModInitializer {
     /** Texture of this client's VNC screen, or null until the first frame has been uploaded. */
     public static Identifier screenTexture;
 
-    @SuppressWarnings("SpellCheckingInspection")
-    public static int glfwUnfocusKey1;
-    @SuppressWarnings("SpellCheckingInspection")
-    public static int glfwUnfocusKey2;
-    @SuppressWarnings("SpellCheckingInspection")
-    public static int glfwUnfocusKey3;
-    @SuppressWarnings("SpellCheckingInspection")
-    public static int glfwUnfocusKey4;
+    // SDL scancodes, as in InputConstants.KEY_* and KeyEvent#key
+    public static int unfocusKey1;
+    public static int unfocusKey2;
+    public static int unfocusKey3;
+    public static int unfocusKey4;
 
     public static boolean releaseKeys = false;
     public static double mouseLastX = 0;
@@ -47,16 +45,16 @@ public class PCModClient implements ClientModInitializer {
         // TODO properties
         if (SystemUtils.IS_OS_MAC) {
             logger.info("on mac");
-            glfwUnfocusKey1 = GLFW.GLFW_KEY_LEFT_CONTROL;
-            glfwUnfocusKey2 = GLFW.GLFW_KEY_LEFT_ALT;
-            glfwUnfocusKey3 = GLFW.GLFW_KEY_DELETE;
+            unfocusKey1 = InputConstants.KEY_LCONTROL;
+            unfocusKey2 = InputConstants.KEY_LALT;
+            unfocusKey3 = InputConstants.KEY_DELETE;
         } else {
             logger.info("on windows");
-            glfwUnfocusKey1 = GLFW.GLFW_KEY_LEFT_CONTROL;
-            glfwUnfocusKey2 = GLFW.GLFW_KEY_RIGHT_CONTROL;
-            glfwUnfocusKey3 = GLFW.GLFW_KEY_BACKSPACE;
+            unfocusKey1 = InputConstants.KEY_LCONTROL;
+            unfocusKey2 = InputConstants.KEY_RCONTROL;
+            unfocusKey3 = InputConstants.KEY_BACKSPACE;
         }
-        glfwUnfocusKey4 = -1;
+        unfocusKey4 = -1;
     }
 
     public static void openPCFocusGUI() {
@@ -67,38 +65,38 @@ public class PCModClient implements ClientModInitializer {
         if (key < 0) {
             return "None";
         } else {
-            return glfwKey(key);
+            return scancodeName(key);
         }
     }
 
-    private static String glfwKey(int key) {
+    private static String scancodeName(int key) {
         switch (key) {
-        case GLFW.GLFW_KEY_LEFT_CONTROL:
+        case InputConstants.KEY_LCONTROL:
             return "L Control";
-        case GLFW.GLFW_KEY_RIGHT_CONTROL:
+        case InputConstants.KEY_RCONTROL:
             return "R Control";
-        case GLFW.GLFW_KEY_RIGHT_ALT:
+        case InputConstants.KEY_RALT:
             return "R Alt";
-        case GLFW.GLFW_KEY_LEFT_ALT:
+        case InputConstants.KEY_LALT:
             return "L Alt";
-        case GLFW.GLFW_KEY_LEFT_SHIFT:
+        case InputConstants.KEY_LSHIFT:
             return "L Shift";
-        case GLFW.GLFW_KEY_RIGHT_SHIFT:
+        case InputConstants.KEY_RSHIFT:
             return "R Shift";
-        case GLFW.GLFW_KEY_ENTER:
+        case InputConstants.KEY_RETURN:
             return "Enter";
-        case GLFW.GLFW_KEY_ESCAPE:
+        case InputConstants.KEY_ESCAPE:
             return "Escape";
-        case GLFW.GLFW_KEY_BACKSPACE:
+        case InputConstants.KEY_BACKSPACE:
             return "Backspace";
-        case GLFW.GLFW_KEY_DELETE:
+        case InputConstants.KEY_DELETE:
             return "Delete";
-        case GLFW.GLFW_KEY_CAPS_LOCK:
+        case InputConstants.KEY_CAPSLOCK:
             return "Caps Lock";
-        case GLFW.GLFW_KEY_TAB:
+        case InputConstants.KEY_TAB:
             return "Tab";
         default:
-            return GLFW.glfwGetKeyName(key, 0);
+            return SDLKeyboard.SDL_GetScancodeName(key);
         }
     }
 

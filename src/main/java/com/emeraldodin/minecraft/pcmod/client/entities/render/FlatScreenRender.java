@@ -59,7 +59,7 @@ public class FlatScreenRender extends EntityRenderer<FlatScreenEntity, FlatScree
                        CameraRenderState cameraState) {
 		poseStack.pushPose();
 		poseStack.translate(0, 0.5, 0);
-		poseStack.mulPose(Utils.lookAt(state.pos, state.lookAt));
+		poseStack.rotate(Utils.lookAt(state.pos, state.lookAt));
 
 		state.item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 

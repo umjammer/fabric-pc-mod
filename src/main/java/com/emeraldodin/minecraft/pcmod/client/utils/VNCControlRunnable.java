@@ -65,7 +65,7 @@ public class VNCControlRunnable {
             PCModClient.mouseLastX = mouseCurX;
             PCModClient.mouseLastY = mouseCurY;
 
-            // The screen captures the cursor, so GLFW reports unbounded virtual movement rather
+            // The screen captures the cursor, so MouseMixin collects unbounded virtual movement rather
             // than a position inside the window. Take it as relative motion and keep our own
             // pointer, scaled so that sweeping across the window covers the whole remote desktop
             // - passing the raw window coordinates through only ever reached its top left corner.

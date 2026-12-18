@@ -7,7 +7,7 @@ base {
 	archivesName = project.archives_base_name
 }
 
-// build metadata ("+26.2") keeps the Minecraft version visible without making this
+// build metadata ("+26.3") keeps the Minecraft version visible without making this
 // a semver pre-release of mod_version, and reaches fabric.mod.json and the jar alike
 version = "${project.mod_version}+${project.minecraft_version}"
 group = project.maven_group

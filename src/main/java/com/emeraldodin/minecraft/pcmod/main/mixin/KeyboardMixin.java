@@ -2,6 +2,7 @@ package com.emeraldodin.minecraft.pcmod.main.mixin;
 
 import com.emeraldodin.minecraft.pcmod.client.PCModClient;
 import com.emeraldodin.minecraft.pcmod.client.gui.FocusPCScreen;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.shinyhut.vernacular.utils.KeySyms;
 
 import net.minecraft.client.KeyboardHandler;
@@ -10,7 +11,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 
 import org.apache.commons.lang3.SystemUtils;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -57,9 +57,9 @@ public class KeyboardMixin {
         CONTROL_CHARACTERS.put((char) 0x1f, 0x005f); // _
     }
 
-    private void keyCheckAndPress(int key, int GLFW_KEY, int vk, boolean pressed) {
+    private void keyCheckAndPress(int key, int expectedKey, int vk, boolean pressed) {
         try {
-            if (key == GLFW_KEY) {
+            if (key == expectedKey) {
                 int keySymCode = 0;
                 if (isCtrlPressed) {
                     keySymCode = CONTROL_CHARACTERS.getOrDefault(vk, 0);
@@ -80,19 +80,19 @@ public class KeyboardMixin {
         Minecraft mcc = Minecraft.getInstance();
         if (window == mcc.getWindow().handle()) {
             if (mcc.gui.screen() instanceof FocusPCScreen) {
-                if (action != GLFW.GLFW_REPEAT) {
-                    boolean pressed = action == GLFW.GLFW_PRESS;
+                if (action != InputConstants.REPEAT) {
+                    boolean pressed = action == InputConstants.PRESS;
                     int key = keyEvent.key();
                     if (SystemUtils.IS_OS_MAC) {
-                        if (key == GLFW.GLFW_KEY_LEFT_ALT || key == GLFW.GLFW_KEY_RIGHT_ALT) {
+                        if (key == InputConstants.KEY_LALT || key == InputConstants.KEY_RALT) {
                             isCtrlPressed = pressed;
                         }
                     } else {
-                        if (key == GLFW.GLFW_KEY_LEFT_CONTROL || key == GLFW.GLFW_KEY_RIGHT_CONTROL) {
+                        if (key == InputConstants.KEY_LCONTROL || key == InputConstants.KEY_RCONTROL) {
                             isCtrlPressed = pressed;
                         }
                     }
-                    keyCheckAndPress(key, GLFW.GLFW_KEY_BACKSPACE, java.awt.event.KeyEvent.VK_BACK_SPACE, pressed);
+                    keyCheckAndPress(key, InputConstants.KEY_BACKSPACE, java.awt.event.KeyEvent.VK_BACK_SPACE, pressed);
                 }
             }
         }

@@ -1,14 +1,13 @@
 package com.emeraldodin.minecraft.pcmod.client.gui;
 
-import java.nio.DoubleBuffer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Timer;
-import java.util.TimerTask;
 
 import com.emeraldodin.minecraft.pcmod.client.PCModClient;
 import com.emeraldodin.minecraft.pcmod.client.VNCReceiver;
 import com.emeraldodin.minecraft.pcmod.client.utils.VNCControlRunnable;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -16,8 +15,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.BufferUtils;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLMouse;
 
 public class FocusPCScreen extends Screen {
 	private String keyString;
@@ -36,10 +34,10 @@ public class FocusPCScreen extends Screen {
 
 		keyString = "";
 
-		int[] unfocusKeys = new int[] {PCModClient.glfwUnfocusKey1,
-										PCModClient.glfwUnfocusKey2,
-										PCModClient.glfwUnfocusKey3,
-										PCModClient.glfwUnfocusKey4};
+		int[] unfocusKeys = new int[] {PCModClient.unfocusKey1,
+										PCModClient.unfocusKey2,
+										PCModClient.unfocusKey3,
+										PCModClient.unfocusKey4};
 
 		keys = new ArrayList<>();
 		for (int key : unfocusKeys) {
@@ -57,17 +55,13 @@ public class FocusPCScreen extends Screen {
 			plus = true;
 		}
 
-		Timer ServerAddress = new Timer();
-		class CheckAddress extends TimerTask {
-			public void run() {
-				long window = mc.getWindow().handle();
-				if (mc.getCurrentServer() == null) {
-					GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
-					ServerAddress.cancel();
-				}
-			}
-		}
-		ServerAddress.schedule(new CheckAddress(), 0, 1000);
+		// hold the cursor for as long as this screen is open; removed() lets it go again,
+		// also when the screen is replaced because the connection was lost
+		Window window = mc.getWindow();
+		InputConstants.grabMouse(window, window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
+		// SDL only delivers typed characters while text input is on. Gui#setScreen turns it
+		// off again when the screen changes.
+		mc.textInputManager().startTextInput(this);
 	}
 
 	@Override
@@ -75,28 +69,19 @@ public class FocusPCScreen extends Screen {
 		// the backdrop goes down first, so the desktop and the hint land on top of it
 		super.extractRenderState(extractor, wmouseX, wmouseY, delta);
 
-		long window = mc.getWindow().handle();
-		DoubleBuffer mX = BufferUtils.createDoubleBuffer(1);
-		DoubleBuffer mY = BufferUtils.createDoubleBuffer(1);
-		GLFW.glfwGetCursorPos(window, mX, mY);
-		double mouseX = mX.get();
-		double mouseY = mY.get();
-		mX.clear();
-		mY.clear();
-		PCModClient.mouseCurX = mouseX;
-		PCModClient.mouseCurY = mouseY;
-		PCModClient.leftMouseButton = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
-		PCModClient.middleMouseButton = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
-		PCModClient.rightMouseButton = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+		// the movement itself is collected by MouseMixin
+		int buttons = SDLMouse.SDL_GetMouseState(null, null);
+		PCModClient.leftMouseButton = (buttons & SDLMouse.SDL_BUTTON_LMASK) != 0;
+		PCModClient.middleMouseButton = (buttons & SDLMouse.SDL_BUTTON_MMASK) != 0;
+		PCModClient.rightMouseButton = (buttons & SDLMouse.SDL_BUTTON_RMASK) != 0;
 
 		drawRemoteScreen(extractor);
 
 		extractor.text(this.getFont(), lang.getOrDefault("pcmod.focus.lose").replace("%s", keyString), 4, 4, -1);
-		GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
 
 		boolean pressed = true;
 		for (int key : keys) {
-			if(GLFW.glfwGetKey(window, key) == GLFW.GLFW_RELEASE) {
+			if (!InputConstants.isKeyDown(key)) {
 				pressed = false;
 				break;
 			}
@@ -140,6 +125,8 @@ public class FocusPCScreen extends Screen {
 	@Override
 	public void removed() {
 		PCModClient.releaseKeys = true;
+		Window window = mc.getWindow();
+		InputConstants.releaseMouse(window, window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
 	}
 
 	@Override
